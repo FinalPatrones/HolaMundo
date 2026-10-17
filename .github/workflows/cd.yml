@@ -1,5 +1,6 @@
 # Despliegue continuo: en cada push a main, el runner self-hosted de la VPS
-# construye la imagen y levanta el servicio con Docker Compose.
+# actualiza el clon de ~/srv/git/HolaMundo con git pull y levanta el
+# servicio con Docker Compose.
 #
 # Requisito en la VPS: el usuario del runner debe poder usar docker
 # (sudo usermod -aG docker ubuntu y reiniciar el runner).
@@ -11,21 +12,24 @@ on:
     branches: [main]
   workflow_dispatch:
 
-concurrency:
-  group: cd-${{ github.ref }}
-  cancel-in-progress: false
 
-# Mismo nombre de proyecto que el despliegue manual en ~/srv/git/HolaMundo,
-# para que Compose reemplace ese contenedor en vez de chocar con container_name.
 env:
-  COMPOSE_PROJECT_NAME: holamundo
+  APP_DIR: /home/ubuntu/srv/git/HolaMundo
 
 jobs:
   deploy:
     name: Desplegar en la VPS
     runs-on: [self-hosted, Linux, X64]
+    defaults:
+      run:
+        working-directory: ${{ env.APP_DIR }}
     steps:
-      - uses: actions/checkout@v4
+      - name: Actualizar código
+        run: |
+          git fetch origin main
+          git checkout main
+          git pull --ff-only origin main
+          git log -1 --oneline
 
       - name: Construir y levantar
         run: docker compose up -d --build --remove-orphans
@@ -34,7 +38,7 @@ jobs:
         run: |
           for i in $(seq 1 20); do
             if curl -fsS http://localhost:8000/health; then
-              echo; echo "Despliegue OK: ${GITHUB_SHA::7}"
+              echo; echo "Despliegue OK: $(git rev-parse --short HEAD)"
               exit 0
             fi
             sleep 3
