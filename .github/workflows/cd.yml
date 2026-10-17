@@ -1,0 +1,48 @@
+# Despliegue continuo: en cada push a main, el runner self-hosted de la VPS
+# construye la imagen y levanta el servicio con Docker Compose.
+#
+# Requisito en la VPS: el usuario del runner debe poder usar docker
+# (sudo usermod -aG docker ubuntu y reiniciar el runner).
+
+name: CD
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: cd-${{ github.ref }}
+  cancel-in-progress: false
+
+# Mismo nombre de proyecto que el despliegue manual en ~/srv/git/HolaMundo,
+# para que Compose reemplace ese contenedor en vez de chocar con container_name.
+env:
+  COMPOSE_PROJECT_NAME: holamundo
+
+jobs:
+  deploy:
+    name: Desplegar en la VPS
+    runs-on: [self-hosted, Linux, X64]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Construir y levantar
+        run: docker compose up -d --build --remove-orphans
+
+      - name: Verificar /health
+        run: |
+          for i in $(seq 1 20); do
+            if curl -fsS http://localhost:8000/health; then
+              echo; echo "Despliegue OK: ${GITHUB_SHA::7}"
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "El servicio no respondió en /health" >&2
+          docker compose logs --tail 50
+          exit 1
+
+      - name: Limpiar imágenes huérfanas
+        if: always()
+        run: docker image prune -f
