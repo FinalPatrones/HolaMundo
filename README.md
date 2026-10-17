@@ -4,6 +4,7 @@ Servicio mínimo en FastAPI empaquetado con Docker.
 
 ## Endpoints
 
+
 | Ruta      | Respuesta                                              |
 |-----------|--------------------------------------------------------|
 | `/`       | `{"mensaje": "Hola mundo"}`                            |
