@@ -7,6 +7,6 @@ services:
       APP_NAME: hola-mundo
       APP_VERSION: 0.1.0
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     restart: unless-stopped
 
