@@ -3,6 +3,7 @@ import platform
 import time
 from datetime import datetime, timezone
 
+
 from fastapi import FastAPI
 
 APP_NAME = os.getenv("APP_NAME", "hola-mundo")
