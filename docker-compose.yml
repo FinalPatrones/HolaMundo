@@ -1,0 +1,11 @@
+services:
+  hola-mundo:
+    build: .
+    image: hola-mundo:latest
+    container_name: hola-mundo
+    environment:
+      APP_NAME: hola-mundo
+      APP_VERSION: 0.1.0
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
